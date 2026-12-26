@@ -310,3 +310,16 @@ fn single_file_output_is_still_single_report() {
     assert!(!t.starts_with('['), "singel-JSON ska vara objekt, inte array");
     assert!(!t.contains("\"file\":"), "singel-JSON ska sakna \"file\"");
 }
+
+#[test]
+fn version_flags_print_package_version_without_stl() {
+    for flag in ["--version", "-V"] {
+        let out = Command::new(bin()).arg(flag).output().unwrap();
+        assert!(out.status.success(), "{flag} ska ge exit 0");
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout).trim(),
+            format!("printkoll {}", env!("CARGO_PKG_VERSION"))
+        );
+        assert!(out.stderr.is_empty(), "{flag} ska inte skriva på stderr");
+    }
+}

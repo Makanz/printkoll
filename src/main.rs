@@ -254,6 +254,14 @@ fn run_sweep(args: &Args) -> Result<ExitCode, String> {
 }
 
 fn run() -> Result<ExitCode, String> {
+    if std::env::args()
+        .skip(1)
+        .any(|a| a == "--version" || a == "-V")
+    {
+        println!("printkoll {}", env!("CARGO_PKG_VERSION"));
+        return Ok(ExitCode::SUCCESS);
+    }
+
     let args = parse_args()?;
     let single = args.paths.len() == 1 && !Path::new(&args.paths[0]).is_dir();
     if single {

@@ -1,0 +1,63 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+          - target: aarch64-apple-darwin
+            os: macos-latest
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --release
+      - run: cargo build --release
+      - name: Paketera
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          NAME="printkoll-${TAG}-${{ matrix.target }}"
+          mkdir -p dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp target/release/printkoll.exe "dist/${NAME}.exe"
+            if command -v 7z >/dev/null 2>&1; then
+              (cd dist && 7z a "${NAME}.zip" "${NAME}.exe" >/dev/null)
+            else
+              powershell -NoProfile -Command "Compress-Archive -Path 'dist/${NAME}.exe' -DestinationPath 'dist/${NAME}.zip' -Force"
+            fi
+            rm "dist/${NAME}.exe"
+          else
+            cp target/release/printkoll "dist/${NAME}"
+            tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
+            rm "dist/${NAME}"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Kontrollsummor
+        run: cd dist && sha256sum * | sort -k2 > SHA256SUMS.txt
+      - name: Skapa release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --title "printkoll $GITHUB_REF_NAME"

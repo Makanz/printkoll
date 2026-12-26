@@ -4,6 +4,15 @@ Kommando­radsverktyg i Rust för att analysera STL-filer och räkna ut volym,
 yta, passform mot ett munstycke samt uppskattad vikt och utskriftspris.
 Endast Rust **std** används — inga externa crates, bygget fungerar offline.
 
+## Ladda ner
+
+Färdigbyggda binärer för Linux x86_64, macOS arm64/Intel och Windows finns
+under [Releases](https://github.com/Makanz/printkoll/releases).
+
+```sh
+printkoll --version
+```
+
 ## Bygg
 
 ```sh
