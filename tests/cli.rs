@@ -311,20 +311,47 @@ fn single_file_output_is_still_single_report() {
     assert!(!t.contains("\"file\":"), "singel-JSON ska sakna \"file\"");
 }
 
+const USAGE: &str = "användning: printkoll <fil.stl|katalog> [<fil.stl|katalog> ...] [--nozzle main|aux] [--infill N] [--density G] [--price K] [--flow F] [--layer H] [--power W] [--elpris P] [--warmup S] [--layer-overhead S] [--markup M] [--json]";
+
 #[test]
 fn help_flags_print_usage_to_stdout_without_stl() {
     for flag in ["--help", "-h"] {
         let out = Command::new(bin()).arg(flag).output().unwrap();
         assert!(out.status.success(), "{flag} ska ge exit 0");
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        assert!(
-            stdout.contains("användning:"),
-            "{flag} ska skriva användningen på stdout: {stdout}"
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout).trim(),
+            USAGE,
+            "{flag} ska skriva hela användningen på stdout"
         );
         assert!(
             out.stderr.is_empty(),
             "{flag} ska inte skriva på stderr: {}",
             String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
+#[test]
+fn help_does_not_override_invalid_arguments() {
+    for args in [
+        vec!["--bogus", "--help"],
+        vec!["--help", "--bogus"],
+        vec!["--flow", "0", "--help"],
+        vec!["--help", "--flow", "0"],
+    ] {
+        let out = Command::new(bin()).args(&args).output().unwrap();
+        assert!(
+            !out.status.success(),
+            "{args:?} ska ge exit != 0, inte exit 0 + usage"
+        );
+        assert!(
+            out.stdout.is_empty(),
+            "{args:?} ska inte skriva usage på stdout: {}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+        assert!(
+            !out.stderr.is_empty(),
+            "{args:?} ska skriva fel på stderr"
         );
     }
 }
