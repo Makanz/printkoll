@@ -262,6 +262,14 @@ fn run() -> Result<ExitCode, String> {
         return Ok(ExitCode::SUCCESS);
     }
 
+    if std::env::args()
+        .skip(1)
+        .any(|a| a == "--help" || a == "-h")
+    {
+        println!("{}", usage());
+        return Ok(ExitCode::SUCCESS);
+    }
+
     let args = parse_args()?;
     let single = args.paths.len() == 1 && !Path::new(&args.paths[0]).is_dir();
     if single {

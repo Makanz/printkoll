@@ -312,6 +312,24 @@ fn single_file_output_is_still_single_report() {
 }
 
 #[test]
+fn help_flags_print_usage_to_stdout_without_stl() {
+    for flag in ["--help", "-h"] {
+        let out = Command::new(bin()).arg(flag).output().unwrap();
+        assert!(out.status.success(), "{flag} ska ge exit 0");
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            stdout.contains("användning:"),
+            "{flag} ska skriva användningen på stdout: {stdout}"
+        );
+        assert!(
+            out.stderr.is_empty(),
+            "{flag} ska inte skriva på stderr: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
+#[test]
 fn version_flags_print_package_version_without_stl() {
     for flag in ["--version", "-V"] {
         let out = Command::new(bin()).arg(flag).output().unwrap();
