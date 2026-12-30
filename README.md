@@ -11,6 +11,7 @@ under [Releases](https://github.com/Makanz/printkoll/releases).
 
 ```sh
 printkoll --version
+printkoll --help   # eller -h
 ```
 
 ## Bygg
@@ -28,6 +29,8 @@ printkoll <fil.stl|katalog> [<fil.stl|katalog> ...] [--nozzle main|aux] \
   [--infill N] [--density G] [--price K] [--flow F] [--layer H] [--power W] \
   [--elpris P] [--warmup S] [--layer-overhead S] [--markup M] [--json]
 ```
+
+`--help` / `-h` skriver användningen till stdout och avslutar med exit 0.
 
 ### Svepläge
 

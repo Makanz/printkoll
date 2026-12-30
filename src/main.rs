@@ -6,6 +6,7 @@ struct Args {
     paths: Vec<String>,
     params: PrintParams,
     json: bool,
+    help: bool,
 }
 
 fn usage() -> &'static str {
@@ -16,6 +17,7 @@ fn parse_args() -> Result<Args, String> {
     let mut paths: Vec<String> = Vec::new();
     let mut params = PrintParams::default();
     let mut json = false;
+    let mut help = false;
 
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -31,6 +33,7 @@ fn parse_args() -> Result<Args, String> {
         };
         match arg.as_str() {
             "--json" => json = true,
+            "--help" | "-h" => help = true,
             "--nozzle" => {
                 let v = take_value("--nozzle")?;
                 params.nozzle = Nozzle::parse(&v)?;
@@ -133,10 +136,24 @@ fn parse_args() -> Result<Args, String> {
         i += 1;
     }
 
+    if help {
+        return Ok(Args {
+            paths,
+            params,
+            json,
+            help,
+        });
+    }
+
     if paths.is_empty() {
         return Err("ingen STL-fil angiven".to_string());
     }
-    Ok(Args { paths, params, json })
+    Ok(Args {
+        paths,
+        params,
+        json,
+        help,
+    })
 }
 
 fn basename(path: &str) -> &str {
@@ -263,6 +280,12 @@ fn run() -> Result<ExitCode, String> {
     }
 
     let args = parse_args()?;
+
+    if args.help {
+        println!("{}", usage());
+        return Ok(ExitCode::SUCCESS);
+    }
+
     let single = args.paths.len() == 1 && !Path::new(&args.paths[0]).is_dir();
     if single {
         run_single(&args)
