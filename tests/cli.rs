@@ -356,6 +356,155 @@ fn help_does_not_override_invalid_arguments() {
     }
 }
 
+// ---- JSON-schema: exceeded + placement (MMA-196) ----
+
+const EXISTING_JSON_KEYS: [&str; 17] = [
+    "\"type\":",
+    "\"triangles\":",
+    "\"bbox_mm\":",
+    "\"volume_cm3\":",
+    "\"area_cm2\":",
+    "\"nozzle\":",
+    "\"fits\":",
+    "\"weight_est_g\":",
+    "\"weight_solid_g\":",
+    "\"price_sek\":",
+    "\"layers\":",
+    "\"print_seconds\":",
+    "\"energy_kwh\":",
+    "\"el_cost_sek\":",
+    "\"material_cost_sek\":",
+    "\"markup_pct\":",
+    "\"total_sek\":",
+];
+
+fn assert_full_json_schema(t: &str) {
+    for key in EXISTING_JSON_KEYS.iter().chain([&"\"exceeded\":", &"\"placement\":"]) {
+        assert!(t.contains(key), "JSON saknar {key}: {t}");
+    }
+    assert!(
+        t.contains("\"exceeded\":[]") || t.contains("\"exceeded\":[{"),
+        "exceeded ska vara en array: {t}"
+    );
+}
+
+#[test]
+fn json_schema_fits_true_has_empty_exceeded_and_placement_main() {
+    let out = Command::new(bin())
+        .args(["provbok-60x40x25.stl", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let t = stdout.trim();
+    assert_full_json_schema(t);
+    assert!(t.contains("\"fits\":true"), "provbok ska passa: {t}");
+    assert!(
+        t.contains("\"exceeded\":[]"),
+        "fits=true ska ge tom exceeded: {t}"
+    );
+    assert!(
+        t.contains("\"placement\":\"main\""),
+        "60x40x25 ska placeras i main: {t}"
+    );
+}
+
+#[test]
+fn json_schema_fits_false_reports_exceeded_axis_dim_and_limit() {
+    let dir = tmp_dir("json_exceeded");
+    let big = dir.join("for_stor.stl");
+    write_box(&big, 10.0, 10.0, 300.0);
+
+    let out = Command::new(bin())
+        .arg(&big)
+        .arg("--json")
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+
+    assert!(out.status.success());
+    let t = String::from_utf8_lossy(&out.stdout);
+    let t = t.trim();
+    assert_full_json_schema(t);
+    assert!(t.contains("\"fits\":false"), "300 mm z ska inte passa: {t}");
+    assert!(
+        t.contains("{\"axis\":\"z\",\"dim_mm\":300.00,\"limit_mm\":260.00}"),
+        "exceeded ska ha z 300 mot 260: {t}"
+    );
+    assert_eq!(
+        t.matches("\"axis\":").count(),
+        1,
+        "endast z ska överskridas: {t}"
+    );
+    assert!(
+        t.contains("\"placement\":\"nej\""),
+        "300 mm z passar varken main eller aux: {t}"
+    );
+}
+
+#[test]
+fn json_schema_placement_is_independent_of_nozzle() {
+    let dir = tmp_dir("json_placement");
+    let a = dir.join("240.stl");
+    write_box(&a, 240.0, 10.0, 10.0);
+
+    let out = Command::new(bin())
+        .arg(&a)
+        .args(["--nozzle", "aux", "--json"])
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+
+    assert!(out.status.success());
+    let t = String::from_utf8_lossy(&out.stdout);
+    let t = t.trim();
+    assert_full_json_schema(t);
+    assert!(
+        t.contains("\"fits\":false"),
+        "240 mm passar inte aux: {t}"
+    );
+    assert!(
+        t.contains("{\"axis\":\"x\",\"dim_mm\":240.00,\"limit_mm\":235.50}"),
+        "exceeded ska ha x 240 mot 235.5: {t}"
+    );
+    assert_eq!(t.matches("\"axis\":").count(), 1, "endast x: {t}");
+    assert!(
+        t.contains("\"placement\":\"main\""),
+        "placement ska vara main oavsett --nozzle: {t}"
+    );
+}
+
+#[test]
+fn json_sweep_with_file_keeps_new_keys_and_file_first() {
+    let dir = tmp_dir("json_sweep_new");
+    let a = dir.join("liten.stl");
+    let b = dir.join("stor.stl");
+    write_box(&a, 12.0, 12.0, 12.0);
+    write_box(&b, 10.0, 10.0, 300.0);
+
+    let out = Command::new(bin())
+        .arg(&a)
+        .arg(&b)
+        .arg("--json")
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+
+    assert!(out.status.success());
+    let t = String::from_utf8_lossy(&out.stdout);
+    let t = t.trim();
+    assert!(t.starts_with("[{\"file\":\"liten.stl\","), "file först: {t}");
+    for key in EXISTING_JSON_KEYS
+        .iter()
+        .chain([&"\"exceeded\":", &"\"placement\":", &"\"file\":"])
+    {
+        assert!(t.contains(key), "svep-JSON saknar {key}: {t}");
+    }
+    assert_eq!(t.matches("\"file\":").count(), 2, "{t}");
+    assert_eq!(t.matches("\"exceeded\":").count(), 2, "{t}");
+    assert_eq!(t.matches("\"placement\":").count(), 2, "{t}");
+}
+
 #[test]
 fn version_flags_print_package_version_without_stl() {
     for flag in ["--version", "-V"] {
