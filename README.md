@@ -52,6 +52,23 @@ bbox ryms i 256×256×260, annars `aux` om den ryms i 235.5×256×256, annars `n
 Vid `--json` skrivs en array med ett objekt per fil, samma nycklar som
 singelkörningen plus `"file"` (basename) först.
 
+### JSON
+
+`--json` skriver ett objekt per analys (array i svepläge). Utöver
+kostnads- och tidsfälten finns:
+
+- `"exceeded"` – lista över axlar som överskrider valt munstycke. Tom `[]` när
+  delen får plats. Varje post har formen
+  `{"axis":"x|y|z","dim_mm":<tal>,"limit_mm":<tal>}`, där `dim_mm` är bbox-måttet
+  och `limit_mm` munstyckets gräns på samma axel.
+- `"placement"` – `main`, `aux` eller `nej`, samma värde som sveptabellens
+  `Passar`-kolumn. Räknas oberoende av `--nozzle`: `main` om bbox ryms i
+  256×256×260, annars `aux` om den ryms i 235.5×256×256, annars `nej`.
+
+```json
+{"type":"binary","triangles":28,"bbox_mm":[60.00,40.00,25.00],"volume_cm3":16.09,"area_cm2":138.86,"nozzle":"main","fits":true,"exceeded":[],"placement":"main","weight_est_g":4.02,"weight_solid_g":20.11,"price_sek":1.21,"layers":125,"print_seconds":872,"energy_kwh":0.024,"el_cost_sek":0.07,"material_cost_sek":1.21,"markup_pct":0,"total_sek":1.28}
+```
+
 En fil som inte går att läsa eller parsa hoppas över: felet skrivs som
 `printkoll: <fil>: <fel>` på stderr och övriga filer fortsätter. Exit-koden blir
 1 om minst en fil föll (tabellen skrivs ändå), annars 0. En katalog utan `.stl`

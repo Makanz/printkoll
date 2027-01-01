@@ -458,9 +458,26 @@ impl Analysis {
         s
     }
 
+    fn exceeded_json(&self) -> String {
+        let items = self
+            .exceeded
+            .iter()
+            .map(|(i, dim, lim)| {
+                let axis = match i {
+                    0 => "x",
+                    1 => "y",
+                    _ => "z",
+                };
+                format!("{{\"axis\":\"{axis}\",\"dim_mm\":{dim:.2},\"limit_mm\":{lim:.2}}}")
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        format!("[{items}]")
+    }
+
     pub fn json(&self) -> String {
         format!(
-            "{{\"type\":\"{}\",\"triangles\":{},\"bbox_mm\":[{:.2},{:.2},{:.2}],\"volume_cm3\":{:.2},\"area_cm2\":{:.2},\"nozzle\":\"{}\",\"fits\":{},\"weight_est_g\":{:.2},\"weight_solid_g\":{:.2},\"price_sek\":{:.2},\"layers\":{},\"print_seconds\":{},\"energy_kwh\":{:.3},\"el_cost_sek\":{:.2},\"material_cost_sek\":{:.2},\"markup_pct\":{},\"total_sek\":{:.2}}}",
+            "{{\"type\":\"{}\",\"triangles\":{},\"bbox_mm\":[{:.2},{:.2},{:.2}],\"volume_cm3\":{:.2},\"area_cm2\":{:.2},\"nozzle\":\"{}\",\"fits\":{},\"exceeded\":{},\"placement\":\"{}\",\"weight_est_g\":{:.2},\"weight_solid_g\":{:.2},\"price_sek\":{:.2},\"layers\":{},\"print_seconds\":{},\"energy_kwh\":{:.3},\"el_cost_sek\":{:.2},\"material_cost_sek\":{:.2},\"markup_pct\":{},\"total_sek\":{:.2}}}",
             self.kind.as_str(),
             self.triangles,
             self.bbox_mm[0],
@@ -470,6 +487,8 @@ impl Analysis {
             self.area_cm2,
             self.nozzle.name(),
             self.fits,
+            self.exceeded_json(),
+            placement_label(&self.bbox_mm),
             self.weight_est_g,
             self.weight_solid_g,
             self.price_sek,
